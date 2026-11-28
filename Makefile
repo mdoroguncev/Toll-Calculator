@@ -1,7 +1,7 @@
 .PHONY: up down obu receiver calculator agg invoicer buf gate migrate migrate-down
 
 up:
-	@docker compose up -d
+	@docker compose up -d --build
 
 down:
 	@docker compose down

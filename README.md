@@ -22,9 +22,9 @@ All services stop gracefully on `Ctrl+C` / `SIGTERM`.
 
 ## Requirements
 
-- Go 1.26+
-- Docker with the compose plugin
-- For code generation only: [buf](https://buf.build) and the Go protobuf plugins
+- Docker with the Compose plugin for the full stack
+- Go 1.26+ for local development and tests
+- [Buf](https://buf.build) and the Go protobuf plugins for code generation
   ```
   go install github.com/bufbuild/buf/cmd/buf@v1.75.0
   go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
@@ -36,52 +36,44 @@ The generated code in `gen/` is committed, so building and running the project d
 
 ## Quick start
 
-1. Start the infrastructure:
-   ```
-   make up
-   ```
-2. Create the local config (the defaults work out of the box):
-   ```
-   cp .env.example .env
-   ```
-3. Start the services, each in its own terminal, in this order:
-   ```
-   make agg
-   make calculator
-   make receiver
-   make obu
-   make gate
-   ```
-4. Take an `obuID` from the aggregator log and request its invoice:
-   ```
-   curl localhost:6000/invoice/<obuID>
+1. Build and start the full stack with `docker compose up -d --build` or `make up`.
+   The `migrate` service applies the PostgreSQL migrations before the aggregator starts.
+2. Run `docker compose logs --tail=30 aggregator` and find an `obuID` in an
+   `aggregating distance` log entry. If there are no measurements yet, give the simulator a few
+   seconds and check the log again.
+3. Request the invoice from the gateway. Replace `123` with the ID from the log.
+
+   ```bash
+   curl -fsS http://localhost:6000/invoice/123
    ```
 
-Stop the infrastructure with `make down`.
+Stop the stack with `docker compose down` or `make down`.
 
 ## Infrastructure
 
-Kafka (KRaft mode, no Zookeeper), Kafka UI, Prometheus and Grafana run in Docker (`docker-compose.yml`).
+Compose runs Kafka in KRaft mode, PostgreSQL, Kafka UI, Prometheus and Grafana alongside the Go services.
 
-| Service    | Address                | Notes                                      |
-|------------|------------------------|--------------------------------------------|
-| Kafka      | `localhost:9092`       | used by receiver and calculator            |
-| Kafka UI   | http://localhost:8090  | topics, partitions, messages               |
-| Prometheus | http://localhost:9091  | scrapes the aggregator on `localhost:4000` |
-| Grafana    | http://localhost:3030  | login `admin` / `admin`                    |
+| Service    | Host address          | Notes                             |
+|------------|-----------------------|-----------------------------------|
+| Gateway    | http://localhost:6000 | invoice API                       |
+| Kafka      | `localhost:9092`      | broker address for host clients   |
+| Kafka UI   | http://localhost:8090 | topics, partitions, messages      |
+| PostgreSQL | `localhost:5433`      | local development database        |
+| Prometheus | http://localhost:9091 | metrics from all five Go services |
+| Grafana    | http://localhost:3030 | default login `admin` / `admin`   |
 
-Prometheus scrapes the aggregator through `host.docker.internal:4000` (see `.config/prometheus.yml`),
-so start the aggregator to see its target as UP in http://localhost:9091/targets.
+Check [Prometheus Targets](http://localhost:9091/targets) for the five Go services. Each target should be
+`UP` once the stack is running.
 
-Grafana is provisioned from `.config/grafana/provisioning`: the Prometheus datasource and the
-"Aggregator" dashboard (Dashboards → Toll Calculator). After logging in Grafana asks to change the
-password — you can press **Skip**.
+Grafana loads the Prometheus datasource and the **Aggregator** and **Toll pipeline** dashboards
+from `.config/grafana/provisioning`. Open them under **Dashboards → Toll Calculator**.
 
 ## Configuration
 
-Services read their settings from environment variables. A `.env` file in the working directory is
-loaded if it exists; variables already set in the environment take precedence over it.
-See `.env.example` for all variables.
+Services read their settings from environment variables. They load a `.env` file from the working
+directory if it exists. Variables already set in the environment take precedence.
+For local Go processes, see `.env.example`. Compose sets the internal service addresses and
+configures the aggregator to use PostgreSQL.
 
 | Variable            | Default                   | Used by              |
 |---------------------|---------------------------|----------------------|
@@ -93,6 +85,7 @@ See `.env.example` for all variables.
 | `AGG_HTTP_ENDPOINT` | `:4000`                   | aggregator           |
 | `AGG_GRPC_ENDPOINT` | `:3001`                   | aggregator           |
 | `AGG_STORE_TYPE`    | `memory`                  | aggregator           |
+| `AGG_DB_DSN`        | empty                     | aggregator           |
 | `AGG_GRPC_URL`      | `127.0.0.1:3001`          | calculator, gateway  |
 | `GATEWAY_ADDR`      | `:6000`                   | gateway              |
 
@@ -113,6 +106,9 @@ $ curl localhost:6000/invoice/7
 
 ### Aggregator (HTTP, `:4000`)
 
+In the Compose stack, the aggregator's HTTP and gRPC ports are internal. The gateway is the host
+entry point for invoices.
+
 | Method | Path                | Description                         |
 |--------|---------------------|-------------------------------------|
 | `POST` | `/aggregate`        | body `{"obuID":7,"value":10,"unix":1}` |
@@ -123,7 +119,8 @@ $ curl localhost:6000/invoice/7
 
 Service `aggregator.v1.AggregatorService`, defined in `api/proto/aggregator/v1/aggregator.proto`:
 `Aggregate` and `GetInvoice` (`NotFound` if there is no data for the OBU).
-Server reflection is enabled, so it can be called with [grpcurl](https://github.com/fullstorydev/grpcurl):
+Server reflection is enabled. With the aggregator running on the host via `make agg`, you can call
+it with [grpcurl](https://github.com/fullstorydev/grpcurl).
 
 ```
 grpcurl -plaintext localhost:3001 list
@@ -132,12 +129,43 @@ grpcurl -plaintext -d '{"obu_id": 7}' localhost:3001 aggregator.v1.AggregatorSer
 
 ## Development
 
-Run the tests:
-```
+Run the Go tests with race detection.
+
+```bash
 go test -race ./...
 ```
 
-After changing a `.proto` file, lint it and regenerate the code into `gen/`:
+### PostgreSQL integration test
+
+`TestPostgresStore` uses a dedicated database named `toll_test` and skips when `TEST_DB_DSN` is unset.
+Start PostgreSQL and create the test database once.
+
+```bash
+docker compose up -d --wait postgres
+docker compose exec -T postgres psql -U toll -d postgres -c 'CREATE DATABASE toll_test'
+```
+
+Install Goose and make sure `$(go env GOPATH)/bin` is on your `PATH`.
+
+```bash
+go install github.com/pressly/goose/v3/cmd/goose@v3.30.0
+```
+
+Apply the migrations and run the test against `toll_test`.
+
+```bash
+test_db_dsn='postgres://toll:toll@localhost:5433/toll_test?sslmode=disable'
+make migrate DB_DSN="$test_db_dsn"
+TEST_DB_DSN="$test_db_dsn" go test ./internal/aggregator -run '^TestPostgresStore$' -count=1 -v
+```
+
+GitHub Actions runs `go vet`, Go tests with race detection, and Buf lint on pushes and pull requests
+to `main`. A separate CI job starts PostgreSQL 17, applies the migrations, and runs
+`TestPostgresStore` against `toll_test`.
+
+### Protobuf
+
+After changing a `.proto` file, lint it and regenerate the code into `gen/`.
 ```
 make buf
 ```
