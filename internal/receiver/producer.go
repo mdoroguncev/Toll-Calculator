@@ -2,11 +2,14 @@ package receiver
 
 import (
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"strconv"
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
 	"github.com/mdoroguncev/toll-calculator/internal/types"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
 )
 
 type DataProducer interface {
@@ -19,6 +22,15 @@ type KafkaProducer struct {
 	topic    string
 }
 
+var (
+	kafkaDeliveredCount = promauto.NewCounter(prometheus.CounterOpts{
+		Name: "receiver_kafka_delivered_total",
+	})
+	kafkaDeliveredErrorCount = promauto.NewCounter(prometheus.CounterOpts{
+		Name: "receiver_kafka_delivery_errors_total",
+	})
+)
+
 func NewKafkaProducer(brokers, topic string) (DataProducer, error) {
 	p, err := kafka.NewProducer(&kafka.ConfigMap{"bootstrap.servers": brokers})
 	if err != nil {
@@ -30,9 +42,10 @@ func NewKafkaProducer(brokers, topic string) (DataProducer, error) {
 			switch ev := e.(type) {
 			case *kafka.Message:
 				if ev.TopicPartition.Error != nil {
-					// fmt.Printf("Delivery failed: %v\n", ev.TopicPartition)
+					kafkaDeliveredErrorCount.Inc()
+					fmt.Printf("Delivery failed: %v\n", ev.TopicPartition)
 				} else {
-					// fmt.Printf("Delivred massage to %v\n", ev.TopicPartition)
+					kafkaDeliveredCount.Inc()
 				}
 			}
 		}
