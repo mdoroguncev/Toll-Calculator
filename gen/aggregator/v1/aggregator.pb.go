@@ -26,6 +26,7 @@ type AggregateRequest struct {
 	ObuId         int32                  `protobuf:"varint,1,opt,name=obu_id,json=obuId,proto3" json:"obu_id,omitempty"`
 	Value         float64                `protobuf:"fixed64,2,opt,name=value,proto3" json:"value,omitempty"`
 	Unix          int64                  `protobuf:"varint,3,opt,name=unix,proto3" json:"unix,omitempty"`
+	EventId       string                 `protobuf:"bytes,4,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -79,6 +80,13 @@ func (x *AggregateRequest) GetUnix() int64 {
 		return x.Unix
 	}
 	return 0
+}
+
+func (x *AggregateRequest) GetEventId() string {
+	if x != nil {
+		return x.EventId
+	}
+	return ""
 }
 
 type AggregateResponse struct {
@@ -225,11 +233,12 @@ var File_aggregator_v1_aggregator_proto protoreflect.FileDescriptor
 
 const file_aggregator_v1_aggregator_proto_rawDesc = "" +
 	"\n" +
-	"\x1eaggregator/v1/aggregator.proto\x12\raggregator.v1\"S\n" +
+	"\x1eaggregator/v1/aggregator.proto\x12\raggregator.v1\"n\n" +
 	"\x10AggregateRequest\x12\x15\n" +
 	"\x06obu_id\x18\x01 \x01(\x05R\x05obuId\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x01R\x05value\x12\x12\n" +
-	"\x04unix\x18\x03 \x01(\x03R\x04unix\"\x13\n" +
+	"\x04unix\x18\x03 \x01(\x03R\x04unix\x12\x19\n" +
+	"\bevent_id\x18\x04 \x01(\tR\aeventId\"\x13\n" +
 	"\x11AggregateResponse\"*\n" +
 	"\x11GetInvoiceRequest\x12\x15\n" +
 	"\x06obu_id\x18\x01 \x01(\x05R\x05obuId\"u\n" +

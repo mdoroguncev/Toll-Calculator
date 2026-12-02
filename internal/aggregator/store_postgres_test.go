@@ -22,7 +22,7 @@ func TestPostgresStore(t *testing.T) {
 	}
 	t.Cleanup(store.Close)
 
-	testOBUIDs := []int{101, 102, 103, 104, 105}
+	testOBUIDs := []int{101, 102, 103, 104, 105, 106}
 
 	cleanup := func(t *testing.T) {
 		t.Helper()
@@ -39,11 +39,12 @@ func TestPostgresStore(t *testing.T) {
 	t.Cleanup(func() { cleanup(t) })
 
 	tests := []struct {
-		name    string
-		inserts []types.Distance
-		obuID   int
-		wantKm  float64
-		wantErr error
+		name      string
+		inserts   []types.Distance
+		obuID     int
+		wantKm    float64
+		wantCount int
+		wantErr   error
 	}{
 		{
 			name: "sum distances for one OBU",
@@ -70,6 +71,17 @@ func TestPostgresStore(t *testing.T) {
 			obuID:   104,
 			wantErr: ErrNotFound,
 		},
+		{
+			name: "add event twice",
+			inserts: []types.Distance{
+				{OBUID: 105, Value: 9, Unix: 1700000000, EventID: "123"},
+				{OBUID: 105, Value: 9, Unix: 1700000000, EventID: "123"},
+			},
+			obuID:     105,
+			wantKm:    9,
+			wantCount: 1,
+			wantErr:   nil,
+		},
 	}
 
 	for _, tt := range tests {
@@ -90,6 +102,17 @@ func TestPostgresStore(t *testing.T) {
 			if tt.wantErr == nil && gotKm != tt.wantKm {
 				t.Errorf("want km %v, got %v", tt.wantKm, gotKm)
 			}
+
+			if tt.wantCount > 0 {
+				var count int
+				err := store.pool.QueryRow(ctx, "SELECT COUNT(*) FROM distance WHERE obu_id = $1", tt.obuID).Scan(&count)
+				if err != nil {
+					t.Fatalf("failed to count rows %v", err)
+				}
+				if count != tt.wantCount {
+					t.Errorf("want %d rows, got %d", tt.wantCount, count)
+				}
+			}
 		})
 	}
 
@@ -97,7 +120,7 @@ func TestPostgresStore(t *testing.T) {
 		ctx := t.Context()
 
 		dist := types.Distance{
-			OBUID: 105,
+			OBUID: 106,
 			Value: 1.5,
 			Unix:  1700000000,
 		}

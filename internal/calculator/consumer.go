@@ -3,6 +3,7 @@ package calculator
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -83,10 +84,13 @@ func (c *Consumer) readMessageLoop(ctx context.Context) {
 			slog.Error("calculation error", "err", err)
 			continue
 		}
+		tp := msg.TopicPartition
+
 		req := types.Distance{
-			Value: distance,
-			Unix:  int(time.Now().Unix()),
-			OBUID: data.OBUID,
+			Value:   distance,
+			Unix:    int(time.Now().Unix()),
+			OBUID:   data.OBUID,
+			EventID: fmt.Sprintf("%s:%d:%d", *tp.Topic, tp.Partition, tp.Offset),
 		}
 		if err := c.aggClient.Aggregate(ctx, req); err != nil {
 			aggregateErrorsCounter.Inc()

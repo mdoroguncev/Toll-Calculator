@@ -13,6 +13,7 @@ message AggregateRequest {
     int32 obu_id = 1;
     double value = 2;
     int64 unix = 3;
+    string event_id = 4;
 }
 
 message AggregateResponse {}
