@@ -56,12 +56,17 @@ func main() {
 		}
 	}()
 
-	kafkaConsumer.Start(ctx)
+	startErr := kafkaConsumer.Start(ctx)
+
 	if err := kafkaConsumer.Close(); err != nil {
 		slog.Error("failed to close kafka consumer", "err", err)
 	}
 	if err = grpcClient.Close(); err != nil {
 		slog.Error("failed to close grpc client", "err", err)
+	}
+	if startErr != nil {
+		slog.Error("consumer failed", "err", err)
+		os.Exit(1)
 	}
 	slog.Info("calculator stopped")
 }

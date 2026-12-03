@@ -12,6 +12,8 @@ import (
 	"github.com/mdoroguncev/toll-calculator/internal/types"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type Consumer struct {
@@ -34,9 +36,10 @@ var (
 
 func NewConsumer(brokers, topic, group string, svc Service, aggClient client.Client) (*Consumer, error) {
 	c, err := kafka.NewConsumer(&kafka.ConfigMap{
-		"bootstrap.servers": brokers,
-		"group.id":          group,
-		"auto.offset.reset": "earliest",
+		"bootstrap.servers":  brokers,
+		"group.id":           group,
+		"auto.offset.reset":  "earliest",
+		"enable.auto.commit": false,
 	})
 
 	if err != nil {
@@ -58,12 +61,12 @@ func (c *Consumer) Close() error {
 	return c.consumer.Close()
 }
 
-func (c *Consumer) Start(ctx context.Context) {
+func (c *Consumer) Start(ctx context.Context) error {
 	slog.Info("kafka transport started")
-	c.readMessageLoop(ctx)
+	return c.readMessageLoop(ctx)
 }
 
-func (c *Consumer) readMessageLoop(ctx context.Context) {
+func (c *Consumer) readMessageLoop(ctx context.Context) error {
 	for ctx.Err() == nil {
 		msg, err := c.consumer.ReadMessage(100 * time.Millisecond)
 		if kerr, ok := err.(kafka.Error); ok && kerr.Code() == kafka.ErrTimedOut {
@@ -77,12 +80,12 @@ func (c *Consumer) readMessageLoop(ctx context.Context) {
 		var data types.OBUData
 		if err := json.Unmarshal(msg.Value, &data); err != nil {
 			slog.Error("JSON serialization error", "err", err)
-			continue
+			return fmt.Errorf("JSON serialization error, %w", err)
 		}
 		distance, err := c.calcService.CalculateDistance(data)
 		if err != nil {
 			slog.Error("calculation error", "err", err)
-			continue
+			return fmt.Errorf("calculation error, %w", err)
 		}
 		tp := msg.TopicPartition
 
@@ -92,11 +95,45 @@ func (c *Consumer) readMessageLoop(ctx context.Context) {
 			OBUID:   data.OBUID,
 			EventID: fmt.Sprintf("%s:%d:%d", *tp.Topic, tp.Partition, tp.Offset),
 		}
-		if err := c.aggClient.Aggregate(ctx, req); err != nil {
-			aggregateErrorsCounter.Inc()
-			slog.Error("aggregate error", "err", err)
-			continue
+
+		for attempt := 1; attempt <= 3; attempt++ {
+			ctxTimeout, cancel := context.WithTimeout(ctx, time.Second*2)
+
+			err := c.aggClient.Aggregate(ctxTimeout, req)
+			cancel()
+
+			if err == nil {
+				distanceSentCounter.Inc()
+
+				_, err := c.consumer.CommitMessage(msg)
+				if err != nil {
+					slog.Error("failed to commit message", "err", err)
+					return fmt.Errorf("failed to commit message, %w", err)
+				}
+
+				break
+			}
+
+			st, ok := status.FromError(err)
+			isTemporary := ok && (st.Code() == codes.Unavailable || st.Code() == codes.DeadlineExceeded)
+
+			if !isTemporary || attempt == 3 {
+				aggregateErrorsCounter.Inc()
+				slog.Error("aggregate failed", "err", err, "attempt", attempt)
+
+				if ctx.Err() != nil {
+					return nil
+				}
+				return fmt.Errorf("failed to aggregate after %d attempts: %w", attempt, err)
+			}
+
+			select {
+			case <-ctx.Done():
+				return nil
+			case <-time.After(500 * time.Millisecond):
+			}
+
 		}
-		distanceSentCounter.Inc()
 	}
+	return nil
 }
