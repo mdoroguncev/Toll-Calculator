@@ -90,10 +90,12 @@ func (c *Consumer) readMessageLoop(ctx context.Context) error {
 		tp := msg.TopicPartition
 
 		req := types.Distance{
-			Value:   distance,
-			Unix:    int(time.Now().Unix()),
-			OBUID:   data.OBUID,
-			EventID: fmt.Sprintf("%s:%d:%d", *tp.Topic, tp.Partition, tp.Offset),
+			Value:     distance,
+			Unix:      int(time.Now().Unix()),
+			OBUID:     data.OBUID,
+			EventID:   fmt.Sprintf("%s:%d:%d", *tp.Topic, tp.Partition, tp.Offset),
+			Latitude:  &data.Lat,
+			Longitude: &data.Long,
 		}
 
 		for attempt := 1; attempt <= 3; attempt++ {

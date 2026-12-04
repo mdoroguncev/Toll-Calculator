@@ -27,6 +27,8 @@ type AggregateRequest struct {
 	Value         float64                `protobuf:"fixed64,2,opt,name=value,proto3" json:"value,omitempty"`
 	Unix          int64                  `protobuf:"varint,3,opt,name=unix,proto3" json:"unix,omitempty"`
 	EventId       string                 `protobuf:"bytes,4,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	Latitude      *float64               `protobuf:"fixed64,5,opt,name=latitude,proto3,oneof" json:"latitude,omitempty"`
+	Longitude     *float64               `protobuf:"fixed64,6,opt,name=longitude,proto3,oneof" json:"longitude,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -87,6 +89,20 @@ func (x *AggregateRequest) GetEventId() string {
 		return x.EventId
 	}
 	return ""
+}
+
+func (x *AggregateRequest) GetLatitude() float64 {
+	if x != nil && x.Latitude != nil {
+		return *x.Latitude
+	}
+	return 0
+}
+
+func (x *AggregateRequest) GetLongitude() float64 {
+	if x != nil && x.Longitude != nil {
+		return *x.Longitude
+	}
+	return 0
 }
 
 type AggregateResponse struct {
@@ -233,12 +249,17 @@ var File_aggregator_v1_aggregator_proto protoreflect.FileDescriptor
 
 const file_aggregator_v1_aggregator_proto_rawDesc = "" +
 	"\n" +
-	"\x1eaggregator/v1/aggregator.proto\x12\raggregator.v1\"n\n" +
+	"\x1eaggregator/v1/aggregator.proto\x12\raggregator.v1\"\xcd\x01\n" +
 	"\x10AggregateRequest\x12\x15\n" +
 	"\x06obu_id\x18\x01 \x01(\x05R\x05obuId\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x01R\x05value\x12\x12\n" +
 	"\x04unix\x18\x03 \x01(\x03R\x04unix\x12\x19\n" +
-	"\bevent_id\x18\x04 \x01(\tR\aeventId\"\x13\n" +
+	"\bevent_id\x18\x04 \x01(\tR\aeventId\x12\x1f\n" +
+	"\blatitude\x18\x05 \x01(\x01H\x00R\blatitude\x88\x01\x01\x12!\n" +
+	"\tlongitude\x18\x06 \x01(\x01H\x01R\tlongitude\x88\x01\x01B\v\n" +
+	"\t_latitudeB\f\n" +
+	"\n" +
+	"_longitude\"\x13\n" +
 	"\x11AggregateResponse\"*\n" +
 	"\x11GetInvoiceRequest\x12\x15\n" +
 	"\x06obu_id\x18\x01 \x01(\x05R\x05obuId\"u\n" +
@@ -287,6 +308,7 @@ func file_aggregator_v1_aggregator_proto_init() {
 	if File_aggregator_v1_aggregator_proto != nil {
 		return
 	}
+	file_aggregator_v1_aggregator_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

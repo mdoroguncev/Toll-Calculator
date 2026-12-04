@@ -22,7 +22,7 @@ func TestPostgresStore(t *testing.T) {
 	}
 	t.Cleanup(store.Close)
 
-	testOBUIDs := []int{101, 102, 103, 104, 105, 106}
+	testOBUIDs := []int{101, 102, 103, 104, 105, 106, 107, 108}
 
 	cleanup := func(t *testing.T) {
 		t.Helper()
@@ -39,12 +39,14 @@ func TestPostgresStore(t *testing.T) {
 	t.Cleanup(func() { cleanup(t) })
 
 	tests := []struct {
-		name      string
-		inserts   []types.Distance
-		obuID     int
-		wantKm    float64
-		wantCount int
-		wantErr   error
+		name         string
+		inserts      []types.Distance
+		obuID        int
+		wantKm       float64
+		wantCount    int
+		wantErr      error
+		wantLatNull  bool
+		wantLongNull bool
 	}{
 		{
 			name: "sum distances for one OBU",
@@ -82,6 +84,26 @@ func TestPostgresStore(t *testing.T) {
 			wantCount: 1,
 			wantErr:   nil,
 		},
+		{
+			name: "with coordinates",
+			inserts: []types.Distance{
+				{OBUID: 106, Value: 1.5, Unix: 1700000000, Latitude: floatPtr(0), Longitude: floatPtr(37.61)},
+			},
+			obuID:        106,
+			wantKm:       1.5,
+			wantLatNull:  false,
+			wantLongNull: false,
+		},
+		{
+			name: "without coordinates",
+			inserts: []types.Distance{
+				{OBUID: 107, Value: 3.0, Unix: 1700000000},
+			},
+			obuID:        107,
+			wantKm:       3.0,
+			wantLatNull:  true,
+			wantLongNull: true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -113,6 +135,29 @@ func TestPostgresStore(t *testing.T) {
 					t.Errorf("want %d rows, got %d", tt.wantCount, count)
 				}
 			}
+
+			if tt.wantLatNull || tt.wantLongNull || tt.obuID == 106 {
+				var lat, long *float64
+
+				query := "SELECT latitude, longitude FROM distance WHERE obu_id = $1"
+				if err := store.pool.QueryRow(ctx, query, tt.obuID).Scan(&lat, &long); err != nil {
+					t.Fatalf("failed to select coordinates, %v", err)
+				}
+
+				if tt.wantLatNull && lat != nil {
+					t.Errorf("want NULL latitude, got %v", *lat)
+				}
+				if !tt.wantLatNull && (lat == nil || *lat != 0) {
+					t.Errorf("want latitude = 0, got %v", lat)
+				}
+
+				if tt.wantLongNull && long != nil {
+					t.Errorf("want NULL longitude, got %v", *long)
+				}
+				if !tt.wantLongNull && (long == nil || *long != 37.61) {
+					t.Errorf("want latitude = 37.61, got %v", long)
+				}
+			}
 		})
 	}
 
@@ -120,7 +165,7 @@ func TestPostgresStore(t *testing.T) {
 		ctx := t.Context()
 
 		dist := types.Distance{
-			OBUID: 106,
+			OBUID: 108,
 			Value: 1.5,
 			Unix:  1700000000,
 		}
@@ -139,4 +184,8 @@ func TestPostgresStore(t *testing.T) {
 			t.Errorf("want unix %d, got %d", dist.Unix, gotUnix)
 		}
 	})
+}
+
+func floatPtr(f float64) *float64 {
+	return &f
 }

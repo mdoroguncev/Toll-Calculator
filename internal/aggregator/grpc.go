@@ -27,10 +27,12 @@ func newAggregatorGRPCServer(svc Service) *grpcAggregatorServer {
 
 func (s *grpcAggregatorServer) Aggregate(ctx context.Context, req *aggregatorv1.AggregateRequest) (*aggregatorv1.AggregateResponse, error) {
 	distance := types.Distance{
-		OBUID:   int(req.GetObuId()),
-		Value:   req.GetValue(),
-		Unix:    int(req.GetUnix()),
-		EventID: req.GetEventId(),
+		OBUID:     int(req.GetObuId()),
+		Value:     req.GetValue(),
+		Unix:      int(req.GetUnix()),
+		EventID:   req.GetEventId(),
+		Latitude:  req.Latitude,
+		Longitude: req.Longitude,
 	}
 	if err := s.svc.AggregateDistance(ctx, distance); err != nil {
 		return nil, err

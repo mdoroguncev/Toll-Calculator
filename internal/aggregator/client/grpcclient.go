@@ -32,10 +32,12 @@ func NewGRPCClient(endpoint string) (*GRPCClient, error) {
 
 func (c *GRPCClient) Aggregate(ctx context.Context, dist types.Distance) error {
 	req := &aggregatorv1.AggregateRequest{
-		ObuId:   int32(dist.OBUID),
-		Value:   dist.Value,
-		Unix:    int64(dist.Unix),
-		EventId: dist.EventID,
+		ObuId:     int32(dist.OBUID),
+		Value:     dist.Value,
+		Unix:      int64(dist.Unix),
+		EventId:   dist.EventID,
+		Latitude:  dist.Latitude,
+		Longitude: dist.Longitude,
 	}
 
 	_, err := c.client.Aggregate(ctx, req)

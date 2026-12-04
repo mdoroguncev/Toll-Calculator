@@ -7,10 +7,12 @@ type Invoice struct {
 }
 
 type Distance struct {
-	Value   float64 `json:"value"`
-	OBUID   int     `json:"obuID"`
-	Unix    int     `json:"unix"`
-	EventID string  `json:"eventID,omitempty"`
+	Value     float64  `json:"value"`
+	OBUID     int      `json:"obuID"`
+	Unix      int      `json:"unix"`
+	EventID   string   `json:"eventID,omitempty"`
+	Latitude  *float64 `json:"latitude,omitempty"`
+	Longitude *float64 `json:"longitude,omitempty"`
 }
 
 type OBUData struct {

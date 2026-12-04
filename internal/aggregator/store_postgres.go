@@ -30,9 +30,9 @@ func NewPostgresStore(ctx context.Context, dsn string) (*PostgresStore, error) {
 }
 
 func (s *PostgresStore) Insert(ctx context.Context, dist types.Distance) error {
-	query := "INSERT INTO distance (obu_id, value, unix, event_id) VALUES ($1,$2,$3,NULLIF($4, ''))  ON CONFLICT (event_id) DO NOTHING"
+	query := "INSERT INTO distance (obu_id, value, unix, event_id, latitude, longitude) VALUES ($1,$2,$3,NULLIF($4, ''),$5,$6)  ON CONFLICT (event_id) DO NOTHING"
 
-	if _, err := s.pool.Exec(ctx, query, dist.OBUID, dist.Value, dist.Unix, dist.EventID); err != nil {
+	if _, err := s.pool.Exec(ctx, query, dist.OBUID, dist.Value, dist.Unix, dist.EventID, dist.Latitude, dist.Longitude); err != nil {
 		return fmt.Errorf("insert distance error %w", err)
 	}
 
