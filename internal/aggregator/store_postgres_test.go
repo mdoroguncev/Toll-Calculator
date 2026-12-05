@@ -22,7 +22,7 @@ func TestPostgresStore(t *testing.T) {
 	}
 	t.Cleanup(store.Close)
 
-	testOBUIDs := []int{101, 102, 103, 104, 105, 106, 107, 108}
+	testOBUIDs := []int{101, 102, 103, 104, 105, 106, 107, 108, 200, 201}
 
 	cleanup := func(t *testing.T) {
 		t.Helper()
@@ -87,7 +87,7 @@ func TestPostgresStore(t *testing.T) {
 		{
 			name: "with coordinates",
 			inserts: []types.Distance{
-				{OBUID: 106, Value: 1.5, Unix: 1700000000, Latitude: floatPtr(0), Longitude: floatPtr(37.61)},
+				{OBUID: 106, Value: 1.5, Unix: 1700000000, Latitude: FloatPtr(0), Longitude: FloatPtr(37.61)},
 			},
 			obuID:        106,
 			wantKm:       1.5,
@@ -184,8 +184,56 @@ func TestPostgresStore(t *testing.T) {
 			t.Errorf("want unix %d, got %d", dist.Unix, gotUnix)
 		}
 	})
+
+	t.Run("get last position return newest", func(t *testing.T) {
+		ctx := t.Context()
+		obuID := 200
+
+		if err := store.Insert(ctx, types.Distance{
+			OBUID: obuID, Value: 1.0, Unix: 1700000005, EventID: "old",
+			Latitude: FloatPtr(30.0), Longitude: FloatPtr(40.0),
+		}); err != nil {
+			t.Fatalf("old insert error %v", err)
+		}
+
+		if err = store.Insert(ctx, types.Distance{
+			OBUID: obuID, Value: 1.0, Unix: 1700000005, EventID: "new",
+			Latitude: FloatPtr(30.0), Longitude: FloatPtr(40.0),
+		}); err != nil {
+			t.Fatalf("new insert error %v", err)
+		}
+
+		pos, err := store.GetLastPosition(ctx, obuID)
+		if err != nil {
+			t.Fatalf("get last position error, %v", err)
+		}
+
+		if pos.EventID != "new" {
+			t.Errorf("want eventID new, got %s", pos.EventID)
+		}
+
+		if pos.Latitude != 30 || pos.Longitude != 40 {
+			t.Errorf("want latitude = 30, longitude = 40, got %g, %g", pos.Latitude, pos.Longitude)
+		}
+	})
+
+	t.Run("get last position returns NotFound for no coords", func(t *testing.T) {
+		ctx := t.Context()
+		obuID := 201
+
+		if err := store.Insert(ctx, types.Distance{
+			OBUID: obuID, Value: 1.0, Unix: 1700000005, EventID: "no coordinates",
+		}); err != nil {
+			t.Errorf("insert error, %v", err)
+		}
+
+		_, err := store.GetLastPosition(ctx, obuID)
+		if !errors.Is(err, ErrNotFound) {
+			t.Errorf("want ErrNotFound, got %v", err)
+		}
+	})
 }
 
-func floatPtr(f float64) *float64 {
+func FloatPtr(f float64) *float64 {
 	return &f
 }

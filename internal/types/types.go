@@ -21,3 +21,9 @@ type OBUData struct {
 	Long      float64 `json:"long"`
 	RequestID int     `json:"requestID"`
 }
+
+type Position struct {
+	Latitude  float64
+	Longitude float64
+	EventID   string
+}

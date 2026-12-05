@@ -19,8 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AggregatorService_Aggregate_FullMethodName  = "/aggregator.v1.AggregatorService/Aggregate"
-	AggregatorService_GetInvoice_FullMethodName = "/aggregator.v1.AggregatorService/GetInvoice"
+	AggregatorService_Aggregate_FullMethodName       = "/aggregator.v1.AggregatorService/Aggregate"
+	AggregatorService_GetInvoice_FullMethodName      = "/aggregator.v1.AggregatorService/GetInvoice"
+	AggregatorService_GetLastPosition_FullMethodName = "/aggregator.v1.AggregatorService/GetLastPosition"
 )
 
 // AggregatorServiceClient is the client API for AggregatorService service.
@@ -29,6 +30,7 @@ const (
 type AggregatorServiceClient interface {
 	Aggregate(ctx context.Context, in *AggregateRequest, opts ...grpc.CallOption) (*AggregateResponse, error)
 	GetInvoice(ctx context.Context, in *GetInvoiceRequest, opts ...grpc.CallOption) (*GetInvoiceResponse, error)
+	GetLastPosition(ctx context.Context, in *GetLastPositionRequest, opts ...grpc.CallOption) (*GetLastPositionResponse, error)
 }
 
 type aggregatorServiceClient struct {
@@ -59,12 +61,23 @@ func (c *aggregatorServiceClient) GetInvoice(ctx context.Context, in *GetInvoice
 	return out, nil
 }
 
+func (c *aggregatorServiceClient) GetLastPosition(ctx context.Context, in *GetLastPositionRequest, opts ...grpc.CallOption) (*GetLastPositionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetLastPositionResponse)
+	err := c.cc.Invoke(ctx, AggregatorService_GetLastPosition_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AggregatorServiceServer is the server API for AggregatorService service.
 // All implementations must embed UnimplementedAggregatorServiceServer
 // for forward compatibility.
 type AggregatorServiceServer interface {
 	Aggregate(context.Context, *AggregateRequest) (*AggregateResponse, error)
 	GetInvoice(context.Context, *GetInvoiceRequest) (*GetInvoiceResponse, error)
+	GetLastPosition(context.Context, *GetLastPositionRequest) (*GetLastPositionResponse, error)
 	mustEmbedUnimplementedAggregatorServiceServer()
 }
 
@@ -80,6 +93,9 @@ func (UnimplementedAggregatorServiceServer) Aggregate(context.Context, *Aggregat
 }
 func (UnimplementedAggregatorServiceServer) GetInvoice(context.Context, *GetInvoiceRequest) (*GetInvoiceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetInvoice not implemented")
+}
+func (UnimplementedAggregatorServiceServer) GetLastPosition(context.Context, *GetLastPositionRequest) (*GetLastPositionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetLastPosition not implemented")
 }
 func (UnimplementedAggregatorServiceServer) mustEmbedUnimplementedAggregatorServiceServer() {}
 func (UnimplementedAggregatorServiceServer) testEmbeddedByValue()                           {}
@@ -138,6 +154,24 @@ func _AggregatorService_GetInvoice_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AggregatorService_GetLastPosition_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetLastPositionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AggregatorServiceServer).GetLastPosition(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AggregatorService_GetLastPosition_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AggregatorServiceServer).GetLastPosition(ctx, req.(*GetLastPositionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AggregatorService_ServiceDesc is the grpc.ServiceDesc for AggregatorService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -152,6 +186,10 @@ var AggregatorService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetInvoice",
 			Handler:    _AggregatorService_GetInvoice_Handler,
+		},
+		{
+			MethodName: "GetLastPosition",
+			Handler:    _AggregatorService_GetLastPosition_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

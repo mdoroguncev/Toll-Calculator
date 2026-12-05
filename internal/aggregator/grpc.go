@@ -51,6 +51,17 @@ func (s *grpcAggregatorServer) GetInvoice(ctx context.Context, req *aggregatorv1
 	return &aggregatorv1.GetInvoiceResponse{ObuId: req.GetObuId(), TotalDistance: invoice.TotalDistance, TotalAmount: invoice.TotalAmount}, nil
 }
 
+func (s *grpcAggregatorServer) GetLastPosition(ctx context.Context, req *aggregatorv1.GetLastPositionRequest) (*aggregatorv1.GetLastPositionResponse, error) {
+	pos, err := s.svc.GetLastPosition(ctx, int(req.GetObuId()))
+	if errors.Is(err, ErrNotFound) {
+		return nil, status.Error(codes.NotFound, err.Error())
+	} else if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+
+	return &aggregatorv1.GetLastPositionResponse{EventId: pos.EventID, Latitude: pos.Latitude, Longitude: pos.Longitude}, nil
+}
+
 func NewGRPCServer(listenAddr string, svc Service) (*grpc.Server, net.Listener, error) {
 	slog.Info("grpc server created", "addr", listenAddr)
 	// make a tcp listener

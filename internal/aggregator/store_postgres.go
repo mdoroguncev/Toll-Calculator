@@ -2,8 +2,11 @@ package aggregator
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mdoroguncev/toll-calculator/internal/types"
 )
@@ -56,4 +59,25 @@ func (s *PostgresStore) Get(ctx context.Context, id int) (float64, error) {
 
 func (s *PostgresStore) Close() {
 	s.pool.Close()
+}
+
+func (s *PostgresStore) GetLastPosition(ctx context.Context, obuID int) (*types.Position, error) {
+	var pos types.Position
+	var eventID pgtype.Text
+
+	query := "SELECT latitude, longitude, event_id FROM distance WHERE obu_id = $1 AND latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY id DESC LIMIT 1"
+
+	err := s.pool.QueryRow(ctx, query, obuID).Scan(&pos.Latitude, &pos.Longitude, &eventID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("obuID %d: %w", obuID, ErrNotFound)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get last position error: %w", err)
+	}
+
+	if eventID.Valid {
+		pos.EventID = eventID.String
+	}
+
+	return &pos, nil
 }

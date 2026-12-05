@@ -86,6 +86,10 @@ func (m *MetricsMiddleware) CalculateInvoice(ctx context.Context, obuID int) (in
 	return
 }
 
+func (m *MetricsMiddleware) GetLastPosition(ctx context.Context, obuID int) (*types.Position, error) {
+	return m.next.GetLastPosition(ctx, obuID)
+}
+
 type LogMiddleware struct {
 	next Service
 }
@@ -127,4 +131,8 @@ func (m *LogMiddleware) CalculateInvoice(ctx context.Context, obuID int) (inv *t
 
 	inv, err = m.next.CalculateInvoice(ctx, obuID)
 	return
+}
+
+func (m *LogMiddleware) GetLastPosition(ctx context.Context, obuID int) (*types.Position, error) {
+	return m.next.GetLastPosition(ctx, obuID)
 }

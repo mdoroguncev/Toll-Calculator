@@ -9,13 +9,15 @@ import (
 )
 
 type MemoryStore struct {
-	data map[int]float64
-	mu   sync.RWMutex
+	data      map[int]float64
+	positions map[int]*types.Position
+	mu        sync.RWMutex
 }
 
 func NewMemoryStore() *MemoryStore {
 	return &MemoryStore{
-		data: make(map[int]float64),
+		data:      make(map[int]float64),
+		positions: make(map[int]*types.Position),
 	}
 }
 
@@ -24,6 +26,15 @@ func (ms *MemoryStore) Insert(ctx context.Context, dist types.Distance) error {
 	defer ms.mu.Unlock()
 
 	ms.data[dist.OBUID] += dist.Value
+
+	if dist.Latitude != nil && dist.Longitude != nil {
+		ms.positions[dist.OBUID] = &types.Position{
+			Latitude:  *dist.Latitude,
+			Longitude: *dist.Longitude,
+			EventID:   dist.EventID,
+		}
+	}
+
 	return nil
 }
 
@@ -36,6 +47,19 @@ func (ms *MemoryStore) Get(ctx context.Context, id int) (float64, error) {
 		return 0.0, fmt.Errorf("obu %d: %w", id, ErrNotFound)
 	}
 	return dist, nil
+}
+
+func (ms *MemoryStore) GetLastPosition(ctx context.Context, obuID int) (*types.Position, error) {
+	ms.mu.RLock()
+	defer ms.mu.RUnlock()
+
+	pos, ok := ms.positions[obuID]
+	if !ok {
+		return nil, fmt.Errorf("obu %d, %w", obuID, ErrNotFound)
+	}
+
+	snapshot := *pos
+	return &snapshot, nil
 }
 
 func NewStore(ctx context.Context, storeType, dsn string) (Store, error) {

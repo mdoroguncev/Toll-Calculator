@@ -21,6 +21,110 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type GetLastPositionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ObuId         int32                  `protobuf:"varint,1,opt,name=obu_id,json=obuId,proto3" json:"obu_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLastPositionRequest) Reset() {
+	*x = GetLastPositionRequest{}
+	mi := &file_aggregator_v1_aggregator_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLastPositionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLastPositionRequest) ProtoMessage() {}
+
+func (x *GetLastPositionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_aggregator_v1_aggregator_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLastPositionRequest.ProtoReflect.Descriptor instead.
+func (*GetLastPositionRequest) Descriptor() ([]byte, []int) {
+	return file_aggregator_v1_aggregator_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *GetLastPositionRequest) GetObuId() int32 {
+	if x != nil {
+		return x.ObuId
+	}
+	return 0
+}
+
+type GetLastPositionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Latitude      float64                `protobuf:"fixed64,1,opt,name=latitude,proto3" json:"latitude,omitempty"`
+	Longitude     float64                `protobuf:"fixed64,2,opt,name=longitude,proto3" json:"longitude,omitempty"`
+	EventId       string                 `protobuf:"bytes,3,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLastPositionResponse) Reset() {
+	*x = GetLastPositionResponse{}
+	mi := &file_aggregator_v1_aggregator_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLastPositionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLastPositionResponse) ProtoMessage() {}
+
+func (x *GetLastPositionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_aggregator_v1_aggregator_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLastPositionResponse.ProtoReflect.Descriptor instead.
+func (*GetLastPositionResponse) Descriptor() ([]byte, []int) {
+	return file_aggregator_v1_aggregator_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *GetLastPositionResponse) GetLatitude() float64 {
+	if x != nil {
+		return x.Latitude
+	}
+	return 0
+}
+
+func (x *GetLastPositionResponse) GetLongitude() float64 {
+	if x != nil {
+		return x.Longitude
+	}
+	return 0
+}
+
+func (x *GetLastPositionResponse) GetEventId() string {
+	if x != nil {
+		return x.EventId
+	}
+	return ""
+}
+
 type AggregateRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ObuId         int32                  `protobuf:"varint,1,opt,name=obu_id,json=obuId,proto3" json:"obu_id,omitempty"`
@@ -35,7 +139,7 @@ type AggregateRequest struct {
 
 func (x *AggregateRequest) Reset() {
 	*x = AggregateRequest{}
-	mi := &file_aggregator_v1_aggregator_proto_msgTypes[0]
+	mi := &file_aggregator_v1_aggregator_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -47,7 +151,7 @@ func (x *AggregateRequest) String() string {
 func (*AggregateRequest) ProtoMessage() {}
 
 func (x *AggregateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_aggregator_v1_aggregator_proto_msgTypes[0]
+	mi := &file_aggregator_v1_aggregator_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -60,7 +164,7 @@ func (x *AggregateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AggregateRequest.ProtoReflect.Descriptor instead.
 func (*AggregateRequest) Descriptor() ([]byte, []int) {
-	return file_aggregator_v1_aggregator_proto_rawDescGZIP(), []int{0}
+	return file_aggregator_v1_aggregator_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *AggregateRequest) GetObuId() int32 {
@@ -113,7 +217,7 @@ type AggregateResponse struct {
 
 func (x *AggregateResponse) Reset() {
 	*x = AggregateResponse{}
-	mi := &file_aggregator_v1_aggregator_proto_msgTypes[1]
+	mi := &file_aggregator_v1_aggregator_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -125,7 +229,7 @@ func (x *AggregateResponse) String() string {
 func (*AggregateResponse) ProtoMessage() {}
 
 func (x *AggregateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_aggregator_v1_aggregator_proto_msgTypes[1]
+	mi := &file_aggregator_v1_aggregator_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -138,7 +242,7 @@ func (x *AggregateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AggregateResponse.ProtoReflect.Descriptor instead.
 func (*AggregateResponse) Descriptor() ([]byte, []int) {
-	return file_aggregator_v1_aggregator_proto_rawDescGZIP(), []int{1}
+	return file_aggregator_v1_aggregator_proto_rawDescGZIP(), []int{3}
 }
 
 type GetInvoiceRequest struct {
@@ -150,7 +254,7 @@ type GetInvoiceRequest struct {
 
 func (x *GetInvoiceRequest) Reset() {
 	*x = GetInvoiceRequest{}
-	mi := &file_aggregator_v1_aggregator_proto_msgTypes[2]
+	mi := &file_aggregator_v1_aggregator_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -162,7 +266,7 @@ func (x *GetInvoiceRequest) String() string {
 func (*GetInvoiceRequest) ProtoMessage() {}
 
 func (x *GetInvoiceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_aggregator_v1_aggregator_proto_msgTypes[2]
+	mi := &file_aggregator_v1_aggregator_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -175,7 +279,7 @@ func (x *GetInvoiceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvoiceRequest.ProtoReflect.Descriptor instead.
 func (*GetInvoiceRequest) Descriptor() ([]byte, []int) {
-	return file_aggregator_v1_aggregator_proto_rawDescGZIP(), []int{2}
+	return file_aggregator_v1_aggregator_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetInvoiceRequest) GetObuId() int32 {
@@ -196,7 +300,7 @@ type GetInvoiceResponse struct {
 
 func (x *GetInvoiceResponse) Reset() {
 	*x = GetInvoiceResponse{}
-	mi := &file_aggregator_v1_aggregator_proto_msgTypes[3]
+	mi := &file_aggregator_v1_aggregator_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -208,7 +312,7 @@ func (x *GetInvoiceResponse) String() string {
 func (*GetInvoiceResponse) ProtoMessage() {}
 
 func (x *GetInvoiceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_aggregator_v1_aggregator_proto_msgTypes[3]
+	mi := &file_aggregator_v1_aggregator_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -221,7 +325,7 @@ func (x *GetInvoiceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvoiceResponse.ProtoReflect.Descriptor instead.
 func (*GetInvoiceResponse) Descriptor() ([]byte, []int) {
-	return file_aggregator_v1_aggregator_proto_rawDescGZIP(), []int{3}
+	return file_aggregator_v1_aggregator_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetInvoiceResponse) GetObuId() int32 {
@@ -249,7 +353,13 @@ var File_aggregator_v1_aggregator_proto protoreflect.FileDescriptor
 
 const file_aggregator_v1_aggregator_proto_rawDesc = "" +
 	"\n" +
-	"\x1eaggregator/v1/aggregator.proto\x12\raggregator.v1\"\xcd\x01\n" +
+	"\x1eaggregator/v1/aggregator.proto\x12\raggregator.v1\"/\n" +
+	"\x16GetLastPositionRequest\x12\x15\n" +
+	"\x06obu_id\x18\x01 \x01(\x05R\x05obuId\"n\n" +
+	"\x17GetLastPositionResponse\x12\x1a\n" +
+	"\blatitude\x18\x01 \x01(\x01R\blatitude\x12\x1c\n" +
+	"\tlongitude\x18\x02 \x01(\x01R\tlongitude\x12\x19\n" +
+	"\bevent_id\x18\x03 \x01(\tR\aeventId\"\xcd\x01\n" +
 	"\x10AggregateRequest\x12\x15\n" +
 	"\x06obu_id\x18\x01 \x01(\x05R\x05obuId\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x01R\x05value\x12\x12\n" +
@@ -266,11 +376,12 @@ const file_aggregator_v1_aggregator_proto_rawDesc = "" +
 	"\x12GetInvoiceResponse\x12\x15\n" +
 	"\x06obu_id\x18\x01 \x01(\x05R\x05obuId\x12%\n" +
 	"\x0etotal_distance\x18\x02 \x01(\x01R\rtotalDistance\x12!\n" +
-	"\ftotal_amount\x18\x03 \x01(\x01R\vtotalAmount2\xb6\x01\n" +
+	"\ftotal_amount\x18\x03 \x01(\x01R\vtotalAmount2\x98\x02\n" +
 	"\x11AggregatorService\x12N\n" +
 	"\tAggregate\x12\x1f.aggregator.v1.AggregateRequest\x1a .aggregator.v1.AggregateResponse\x12Q\n" +
 	"\n" +
-	"GetInvoice\x12 .aggregator.v1.GetInvoiceRequest\x1a!.aggregator.v1.GetInvoiceResponseBGZEgithub.com/mdoroguncev/toll-calculator/gen/aggregator/v1;aggregatorv1b\x06proto3"
+	"GetInvoice\x12 .aggregator.v1.GetInvoiceRequest\x1a!.aggregator.v1.GetInvoiceResponse\x12`\n" +
+	"\x0fGetLastPosition\x12%.aggregator.v1.GetLastPositionRequest\x1a&.aggregator.v1.GetLastPositionResponseBGZEgithub.com/mdoroguncev/toll-calculator/gen/aggregator/v1;aggregatorv1b\x06proto3"
 
 var (
 	file_aggregator_v1_aggregator_proto_rawDescOnce sync.Once
@@ -284,20 +395,24 @@ func file_aggregator_v1_aggregator_proto_rawDescGZIP() []byte {
 	return file_aggregator_v1_aggregator_proto_rawDescData
 }
 
-var file_aggregator_v1_aggregator_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_aggregator_v1_aggregator_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_aggregator_v1_aggregator_proto_goTypes = []any{
-	(*AggregateRequest)(nil),   // 0: aggregator.v1.AggregateRequest
-	(*AggregateResponse)(nil),  // 1: aggregator.v1.AggregateResponse
-	(*GetInvoiceRequest)(nil),  // 2: aggregator.v1.GetInvoiceRequest
-	(*GetInvoiceResponse)(nil), // 3: aggregator.v1.GetInvoiceResponse
+	(*GetLastPositionRequest)(nil),  // 0: aggregator.v1.GetLastPositionRequest
+	(*GetLastPositionResponse)(nil), // 1: aggregator.v1.GetLastPositionResponse
+	(*AggregateRequest)(nil),        // 2: aggregator.v1.AggregateRequest
+	(*AggregateResponse)(nil),       // 3: aggregator.v1.AggregateResponse
+	(*GetInvoiceRequest)(nil),       // 4: aggregator.v1.GetInvoiceRequest
+	(*GetInvoiceResponse)(nil),      // 5: aggregator.v1.GetInvoiceResponse
 }
 var file_aggregator_v1_aggregator_proto_depIdxs = []int32{
-	0, // 0: aggregator.v1.AggregatorService.Aggregate:input_type -> aggregator.v1.AggregateRequest
-	2, // 1: aggregator.v1.AggregatorService.GetInvoice:input_type -> aggregator.v1.GetInvoiceRequest
-	1, // 2: aggregator.v1.AggregatorService.Aggregate:output_type -> aggregator.v1.AggregateResponse
-	3, // 3: aggregator.v1.AggregatorService.GetInvoice:output_type -> aggregator.v1.GetInvoiceResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
+	2, // 0: aggregator.v1.AggregatorService.Aggregate:input_type -> aggregator.v1.AggregateRequest
+	4, // 1: aggregator.v1.AggregatorService.GetInvoice:input_type -> aggregator.v1.GetInvoiceRequest
+	0, // 2: aggregator.v1.AggregatorService.GetLastPosition:input_type -> aggregator.v1.GetLastPositionRequest
+	3, // 3: aggregator.v1.AggregatorService.Aggregate:output_type -> aggregator.v1.AggregateResponse
+	5, // 4: aggregator.v1.AggregatorService.GetInvoice:output_type -> aggregator.v1.GetInvoiceResponse
+	1, // 5: aggregator.v1.AggregatorService.GetLastPosition:output_type -> aggregator.v1.GetLastPositionResponse
+	3, // [3:6] is the sub-list for method output_type
+	0, // [0:3] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -308,14 +423,14 @@ func file_aggregator_v1_aggregator_proto_init() {
 	if File_aggregator_v1_aggregator_proto != nil {
 		return
 	}
-	file_aggregator_v1_aggregator_proto_msgTypes[0].OneofWrappers = []any{}
+	file_aggregator_v1_aggregator_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_aggregator_v1_aggregator_proto_rawDesc), len(file_aggregator_v1_aggregator_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

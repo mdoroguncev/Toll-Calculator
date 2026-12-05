@@ -7,6 +7,17 @@ option go_package = "github.com/mdoroguncev/toll-calculator/gen/aggregator/v1;ag
 service AggregatorService {
     rpc Aggregate(AggregateRequest) returns (AggregateResponse);
     rpc GetInvoice(GetInvoiceRequest) returns (GetInvoiceResponse);
+    rpc GetLastPosition(GetLastPositionRequest) returns (GetLastPositionResponse);
+}
+
+message GetLastPositionRequest {
+  int32 obu_id = 1;
+}
+
+message GetLastPositionResponse {
+  double latitude = 1;
+  double longitude = 2;
+  string event_id = 3;
 }
 
 message AggregateRequest {
