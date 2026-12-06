@@ -1,6 +1,7 @@
 package calculator
 
 import (
+	"context"
 	"log/slog"
 	"time"
 
@@ -17,7 +18,7 @@ func NewLogMiddleware(next Service) Service {
 	}
 }
 
-func (m *LogMiddleware) CalculateDistance(data types.OBUData) (dist float64, err error) {
+func (m *LogMiddleware) CalculateDistance(ctx context.Context, data types.OBUData, eventID string) (dist float64, err error) {
 	defer func(start time.Time) {
 		slog.Info("calculate distance",
 			"took", time.Since(start),
@@ -26,6 +27,6 @@ func (m *LogMiddleware) CalculateDistance(data types.OBUData) (dist float64, err
 		)
 	}(time.Now())
 
-	dist, err = m.next.CalculateDistance(data)
+	dist, err = m.next.CalculateDistance(ctx, data, eventID)
 	return
 }

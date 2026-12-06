@@ -1,11 +1,24 @@
 package calculator
 
 import (
+	"context"
 	"math"
 	"testing"
 
+	"github.com/mdoroguncev/toll-calculator/internal/aggregator/client"
 	"github.com/mdoroguncev/toll-calculator/internal/types"
 )
+
+type fakePositionReader struct {
+	position *types.Position
+	err      error
+	calls    int
+}
+
+func (f *fakePositionReader) GetLastPosition(_ context.Context, _ int) (*types.Position, error) {
+	f.calls++
+	return f.position, f.err
+}
 
 func TestHaversine(t *testing.T) {
 	tests := []struct {
@@ -29,9 +42,9 @@ func TestHaversine(t *testing.T) {
 }
 
 func TestCalculateDistance_MultipleOBUs(t *testing.T) {
-	svc := NewService()
+	svc := NewService(&fakePositionReader{err: client.ErrNotFound})
 
-	got, err := svc.CalculateDistance(types.OBUData{OBUID: 1, Lat: 0, Long: 0})
+	got, err := svc.CalculateDistance(t.Context(), types.OBUData{OBUID: 1, Lat: 0, Long: 0}, "obuData:0:1")
 	if err != nil {
 		t.Fatalf("OBU 1, step 1: %v", err)
 	}
@@ -39,7 +52,7 @@ func TestCalculateDistance_MultipleOBUs(t *testing.T) {
 		t.Fatalf("OBU 1, step 1: want 0, got %v", got)
 	}
 
-	got, err = svc.CalculateDistance(types.OBUData{OBUID: 2, Lat: 50, Long: 50})
+	got, err = svc.CalculateDistance(t.Context(), types.OBUData{OBUID: 2, Lat: 50, Long: 50}, "obuData:0:2")
 	if err != nil {
 		t.Fatalf("OBU 2, step 1: %v", err)
 	}
@@ -47,11 +60,33 @@ func TestCalculateDistance_MultipleOBUs(t *testing.T) {
 		t.Fatalf("OBU 2, step 1: want 0, got %v", got)
 	}
 
-	got, err = svc.CalculateDistance(types.OBUData{OBUID: 1, Lat: 0, Long: 1})
+	got, err = svc.CalculateDistance(t.Context(), types.OBUData{OBUID: 1, Lat: 0, Long: 1}, "obuData:0:3")
 	if err != nil {
 		t.Fatalf("OBU 1, step 2: %v", err)
 	}
 	if math.Abs(got-111.19) > 0.1 {
 		t.Errorf("OBU 1, step 2: want ~111.19 km, got %v km", got)
+	}
+}
+
+func TestCalculateDistance_RestoresLastPosition(t *testing.T) {
+	reader := &fakePositionReader{
+		position: &types.Position{Latitude: 0, Longitude: 0, EventID: "obuData:0:10"},
+	}
+	svc := NewService(reader)
+
+	got, err := svc.CalculateDistance(
+		t.Context(),
+		types.OBUData{OBUID: 42, Lat: 0, Long: 1},
+		"obuData:0:11",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(got-111.19) > 0.1 {
+		t.Fatalf("want about 111.19 km, got %v", got)
+	}
+	if reader.calls != 1 {
+		t.Fatalf("want one position lookup, got %d", reader.calls)
 	}
 }

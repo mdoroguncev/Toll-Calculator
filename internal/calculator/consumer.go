@@ -82,18 +82,20 @@ func (c *Consumer) readMessageLoop(ctx context.Context) error {
 			slog.Error("JSON serialization error", "err", err)
 			return fmt.Errorf("JSON serialization error, %w", err)
 		}
-		distance, err := c.calcService.CalculateDistance(data)
+
+		tp := msg.TopicPartition
+		eventID := fmt.Sprintf("%s:%d:%d", *tp.Topic, tp.Partition, tp.Offset)
+		distance, err := c.calcService.CalculateDistance(ctx, data, eventID)
 		if err != nil {
 			slog.Error("calculation error", "err", err)
 			return fmt.Errorf("calculation error, %w", err)
 		}
-		tp := msg.TopicPartition
 
 		req := types.Distance{
 			Value:     distance,
 			Unix:      int(time.Now().Unix()),
 			OBUID:     data.OBUID,
-			EventID:   fmt.Sprintf("%s:%d:%d", *tp.Topic, tp.Partition, tp.Offset),
+			EventID:   eventID,
 			Latitude:  &data.Lat,
 			Longitude: &data.Long,
 		}

@@ -61,6 +61,23 @@ func (c *GRPCClient) GetInvoice(ctx context.Context, id int) (*types.Invoice, er
 	return inv, nil
 }
 
+func (c *GRPCClient) GetLastPosition(ctx context.Context, obuID int) (*types.Position, error) {
+	resp, err := c.client.GetLastPosition(ctx, &aggregatorv1.GetLastPositionRequest{ObuId: int32(obuID)})
+	if status.Code(err) == codes.NotFound {
+		return nil, ErrNotFound
+	} else if err != nil {
+		return nil, err
+	}
+
+	pos := &types.Position{
+		Latitude:  resp.Latitude,
+		Longitude: resp.Longitude,
+		EventID:   resp.GetEventId(),
+	}
+
+	return pos, nil
+}
+
 func (c *GRPCClient) Close() error {
 	return c.conn.Close()
 }

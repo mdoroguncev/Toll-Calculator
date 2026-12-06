@@ -1,13 +1,21 @@
 package calculator
 
 import (
+	"context"
+	"errors"
 	"math"
+	"time"
 
+	"github.com/mdoroguncev/toll-calculator/internal/aggregator/client"
 	"github.com/mdoroguncev/toll-calculator/internal/types"
 )
 
+type PositionReader interface {
+	GetLastPosition(ctx context.Context, obuID int) (*types.Position, error)
+}
+
 type Service interface {
-	CalculateDistance(types.OBUData) (float64, error)
+	CalculateDistance(context.Context, types.OBUData, string) (float64, error)
 }
 
 type Point struct {
@@ -16,29 +24,46 @@ type Point struct {
 }
 
 type service struct {
-	prevPoint map[int]Point
+	prevPoint      map[int]Point
+	positionReader PositionReader
 }
 
-func NewService() Service {
+func NewService(positionReader PositionReader) Service {
 	return &service{
-		prevPoint: make(map[int]Point),
+		prevPoint:      make(map[int]Point),
+		positionReader: positionReader,
 	}
 }
 
-func (s *service) CalculateDistance(data types.OBUData) (float64, error) {
+func (s *service) CalculateDistance(ctx context.Context, data types.OBUData, eventID string) (float64, error) {
 	cur := Point{Lat: data.Lat, Long: data.Long}
-
 	prev, ok := s.prevPoint[data.OBUID]
 
-	s.prevPoint[data.OBUID] = cur
-
 	if !ok {
-		return 0.0, nil
+		ctxTimeout, cancel := context.WithTimeout(ctx, time.Second*2)
+		defer cancel()
+
+		saved, err := s.positionReader.GetLastPosition(ctxTimeout, data.OBUID)
+		if err != nil {
+			if errors.Is(err, client.ErrNotFound) {
+				s.prevPoint[data.OBUID] = cur
+				return 0, nil
+			}
+			return 0, err
+		}
+
+		if eventID != "" && saved.EventID == eventID {
+			s.prevPoint[data.OBUID] = Point{Lat: saved.Latitude, Long: saved.Longitude}
+			return 0, nil
+		}
+
+		prev = Point{Lat: saved.Latitude, Long: saved.Longitude}
+		s.prevPoint[data.OBUID] = cur
+		return DistanceKm(prev, cur), nil
 	}
 
-	distance := DistanceKm(prev, cur)
-
-	return distance, nil
+	s.prevPoint[data.OBUID] = cur
+	return DistanceKm(prev, cur), nil
 }
 
 func DistanceKm(a, b Point) float64 {

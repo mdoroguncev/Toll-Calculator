@@ -31,13 +31,14 @@ func main() {
 		err error
 		svc calculator.Service
 	)
-	svc = calculator.NewService()
-	svc = calculator.NewLogMiddleware(svc)
 
 	grpcClient, err := client.NewGRPCClient(config.Get("AGG_GRPC_URL", "127.0.0.1:3001"))
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	svc = calculator.NewService(grpcClient)
+	svc = calculator.NewLogMiddleware(svc)
 
 	kafkaConsumer, err := calculator.NewConsumer(kafkaBrokers, kafkaTopic, kafkaGroup, svc, grpcClient)
 	if err != nil {
