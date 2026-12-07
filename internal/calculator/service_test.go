@@ -7,16 +7,22 @@ import (
 
 	"github.com/mdoroguncev/toll-calculator/internal/aggregator/client"
 	"github.com/mdoroguncev/toll-calculator/internal/types"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type fakePositionReader struct {
 	position *types.Position
 	err      error
+	firstErr error
 	calls    int
 }
 
 func (f *fakePositionReader) GetLastPosition(_ context.Context, _ int) (*types.Position, error) {
 	f.calls++
+	if f.calls == 1 && f.firstErr != nil {
+		return nil, f.firstErr
+	}
 	return f.position, f.err
 }
 
@@ -88,5 +94,28 @@ func TestCalculateDistance_RestoresLastPosition(t *testing.T) {
 	}
 	if reader.calls != 1 {
 		t.Fatalf("want one position lookup, got %d", reader.calls)
+	}
+}
+
+func TestCalculateDistance_RetriesUnavailablePositionLookup(t *testing.T) {
+	reader := &fakePositionReader{
+		firstErr: status.Error(codes.Unavailable, "aggregator starting"),
+		position: &types.Position{Latitude: 0, Longitude: 0, EventID: "obuData:0:10"},
+	}
+	svc := NewService(reader)
+
+	got, err := svc.CalculateDistance(
+		t.Context(),
+		types.OBUData{OBUID: 42, Lat: 0, Long: 1},
+		"obuData:0:11",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(got-111.19) > 0.1 {
+		t.Errorf("want about 111.19 km, got %v", got)
+	}
+	if reader.calls != 2 {
+		t.Errorf("want two position lookups, got %d", reader.calls)
 	}
 }

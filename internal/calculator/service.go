@@ -8,6 +8,8 @@ import (
 
 	"github.com/mdoroguncev/toll-calculator/internal/aggregator/client"
 	"github.com/mdoroguncev/toll-calculator/internal/types"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type PositionReader interface {
@@ -40,15 +42,12 @@ func (s *service) CalculateDistance(ctx context.Context, data types.OBUData, eve
 	prev, ok := s.prevPoint[data.OBUID]
 
 	if !ok {
-		ctxTimeout, cancel := context.WithTimeout(ctx, time.Second*2)
-		defer cancel()
-
-		saved, err := s.positionReader.GetLastPosition(ctxTimeout, data.OBUID)
+		saved, err := s.readLastPosition(ctx, data.OBUID)
+		if errors.Is(err, client.ErrNotFound) {
+			s.prevPoint[data.OBUID] = cur
+			return 0, nil
+		}
 		if err != nil {
-			if errors.Is(err, client.ErrNotFound) {
-				s.prevPoint[data.OBUID] = cur
-				return 0, nil
-			}
 			return 0, err
 		}
 
@@ -86,4 +85,30 @@ func DistanceKm(a, b Point) float64 {
 
 	// Умножаем на радиус Земли — получаем расстояние в км
 	return earthRadiusKm * c
+}
+
+func (s *service) readLastPosition(ctx context.Context, obuID int) (*types.Position, error) {
+	const maxAttempts = 3
+
+	for attempt := 1; ; attempt++ {
+		ctxTimeout, cancel := context.WithTimeout(ctx, time.Second*2)
+		pos, err := s.positionReader.GetLastPosition(ctxTimeout, obuID)
+		cancel()
+
+		if err == nil || attempt == maxAttempts {
+			return pos, err
+		}
+
+		switch status.Code(err) {
+		case codes.Unavailable, codes.DeadlineExceeded:
+		default:
+			return nil, err
+		}
+
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
 }

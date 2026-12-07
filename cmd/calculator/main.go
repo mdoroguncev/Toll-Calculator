@@ -66,7 +66,7 @@ func main() {
 		slog.Error("failed to close grpc client", "err", err)
 	}
 	if startErr != nil {
-		slog.Error("consumer failed", "err", err)
+		slog.Error("consumer failed", "err", startErr)
 		os.Exit(1)
 	}
 	slog.Info("calculator stopped")
